@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Exam Buddy</title><meta name="theme-color" content="#0b6e4f">
+<style>
+:root{--bg:#eef2f6;--c:#fff;--t:#14213d;--m:#5b6678;--p:#0b6e4f;--pt:#fff;--ok:#15803d;--no:#b91c1c;--am:#b45309;--b:#d6dde6}
+@media(prefers-color-scheme:dark){:root{--bg:#0e141b;--c:#18212b;--t:#e6ebf2;--m:#93a0b2;--p:#34d399;--pt:#06241a;--ok:#4ade80;--no:#f87171;--am:#fbbf24;--b:#2a3644}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t);font:16px/1.5 system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 14px;display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--b)}
+header b{font-size:18px}
+select,input,textarea{font:inherit;color:var(--t);background:var(--c);border:1px solid var(--b);border-radius:10px;padding:10px;width:100%}
+header select{width:auto;flex:1}
+main{padding:12px 14px;max-width:640px;margin:auto}
+.card{background:var(--c);border:1px solid var(--b);border-radius:14px;padding:14px;margin:0 0 12px}
+button{font:inherit;font-weight:600;background:var(--p);color:var(--pt);border:0;border-radius:10px;padding:11px 14px;cursor:pointer}
+button.g{background:transparent;color:var(--p);border:1px solid var(--p)}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;margin-top:10px}.row>*{flex:1}
+.opt{display:block;width:100%;text-align:left;background:var(--bg);color:var(--t);border:1px solid var(--b);margin-top:8px;font-weight:500}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--c))}
+.opt.no{border-color:var(--no);background:color-mix(in srgb,var(--no) 18%,var(--c))}
+.opt.sel{border-color:var(--p);box-shadow:inset 0 0 0 1px var(--p)}
+.ex{font-size:14px;color:var(--m);margin:4px 2px 0 6px}
+.q{font-family:Georgia,serif;font-size:18px;margin:8px 0}
+small,.mut{color:var(--m)}
+label.f{display:block;border:1px dashed var(--p);color:var(--p);border-radius:10px;padding:10px;text-align:center;font-weight:600;margin-top:8px}
+label.f input{display:none}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--c);border-top:1px solid var(--b);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;color:var(--m);border-radius:0;padding:12px 2px;font-size:13px}
+nav button.on{color:var(--p);box-shadow:inset 0 3px 0 var(--p)}
+.bar{position:relative;margin:6px 0;background:var(--b);border-radius:6px;overflow:hidden}
+.bar span{position:relative;z-index:1;display:block;padding:3px 8px;font-size:14px}
+.bar i{position:absolute;left:0;top:0;bottom:0;opacity:.35}
+.msg{padding:10px 12px;border-radius:12px;margin:8px 0;max-width:92%}
+.me{background:var(--p);color:var(--pt);margin-left:auto}.ai{background:var(--c);border:1px solid var(--b)}
+#tm{font-weight:700;font-size:20px;color:var(--am)}
+details{border-top:1px solid var(--b);padding:8px 0}summary{cursor:pointer}
+.lb{display:block;margin:12px 0 4px;font-size:14px;color:var(--m)}.hd{font-weight:700;margin:10px 0 2px}.li{margin:2px 0 2px 4px}hr{border:0;border-top:1px solid var(--b)}
+</style></head><body>
+<header><b>Exam Buddy</b><select id="sub"></select><button class="g" onclick="show('set')" aria-label="Settings" style="padding:8px 12px;flex:none">⚙</button></header>
+<main>
+<section class="v" id="v-prac">
+ <div class="card"><b>Practice menu</b>
+  <label class="lb">Questions from</label>
+  <select id="psrc"><option value="ai">New questions (made by AI)</option><option value="bank">My past questions (from Files)</option></select>
+  <label class="lb">Topic</label><select id="ptop"></select>
+  <label class="lb">How many</label><select id="pn"><option>5</option><option>10</option><option>20</option></select>
+  <div class="row"><button onclick="pstart(this)">Start</button><button class="g" onclick="genWeak(this)">My weak topic</button></div>
+  <small class="mut" id="ps"></small></div>
+ <div id="pq"></div>
+</section>
+<section class="v" id="v-tut" hidden>
+ <div id="tl"><div class="card mut">Ask me anything in the subject above. I explain simply, give memory tricks and exam tips.</div></div>
+ <div class="card"><textarea id="ti" rows="2" placeholder="Type your question"></textarea>
+ <div class="row"><button onclick="tsend(this)">Send</button><button class="g" onclick="T=[];tr()">Clear</button></div></div>
+</section>
+<section class="v" id="v-mock" hidden>
+ <div class="card" id="mset"><b>Mock exam</b>
+  <label class="lb">Type</label>
+  <select id="mt"><option value="jamb">JAMB full: English + 3 subjects, 180 questions, 2 hours</option><option value="one">Quick test: selected subject, 20 questions</option></select>
+  <div id="mj"><label class="lb">Your 3 JAMB subjects (English is added automatically)</label>
+   <select class="mjs"></select><select class="mjs" style="margin-top:6px"></select><select class="mjs" style="margin-top:6px"></select></div>
+  <div class="row"><button onclick="mstart(this)">Start mock</button></div><small class="mut" id="mp"></small></div>
+ <div id="mq"></div>
+</section>
+<section class="v" id="v-prog" hidden></section>
+<section class="v" id="v-files" hidden>
+ <div class="card"><b>Add your files</b><p class="mut">Drop everything here at once: syllabus, past questions, notes. PDFs or photos. The app works out the subject and topics by itself.</p>
+  <label class="f">Choose files or drop them here<input type="file" accept="application/pdf,image/*" multiple onchange="addFiles(this)"></label><small class="mut" id="ls"></small></div>
+ <div id="lst"></div>
+ <div class="card"><b>No syllabus yet?</b><p class="mut">Get a topic list for the subject selected at the top.</p><div class="row"><button class="g" onclick="getTopics(this)">Get topic list</button></div></div>
+</section>
+<section class="v" id="v-set" hidden>
+ <div class="card"><b>Gemini key</b>
+  <input id="key" type="password" placeholder="Paste key (stays on this phone)" autocomplete="off">
+  <input id="model" style="margin-top:8px" placeholder="Model">
+  <small class="mut">If you get a "model not found" error, change the model name (e.g. gemini-2.5-flash-lite).</small>
+  <div class="row"><button onclick="sset()">Save</button></div></div>
+ <div class="card"><b>Backup</b><p class="mut">Clearing browser data erases progress. Back up often.</p>
+  <div class="row"><button class="g" onclick="exp()">Save backup</button>
+  <label class="f" style="margin:0">Restore<input type="file" accept="application/json" onchange="imp(this.files[0])"></label></div></div>
+</section>
+</main>
+<nav>
+ <button data-n="prac" onclick="show('prac')">Practice</button>
+ <button data-n="tut" onclick="show('tut')">Tutor</button>
+ <button data-n="mock" onclick="show('mock')">Mock</button>
+ <button data-n="prog" onclick="show('prog')">Progress</button>
+ <button data-n="files" onclick="show('files')">Files</button>
+</nav>
+<script>
+const $=s=>document.querySelector(s);
+const SUBJ=["Biology","Chemistry","Physics","English","Mathematics","Civic Education","Economics","ICT","Livestock Farming"];
+let S={key:'',model:'gemini-2.5-flash',stats:{},mist:[],mocks:[],ctx:{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem('eb')||'{}'))}catch(e){}
+S.bank??={};S.topics??={};S.files??=[];
+const save=()=>{try{localStorage.setItem('eb',JSON.stringify(S))}catch(e){alert('Storage is full. Save a backup and clear old data.')}};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=s=>esc(s.replace(/\rightarrow|\to/g,'→').replace(/\$/g,'')).split('\n').map(l=>{
+ if(/^\s*-{3,}\s*$/.test(l))return'<hr>';
+ l=l.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+ const h=l.match(/^#{1,6}\s+(.*)/);if(h)return`<div class="hd">${h[1]}</div>`;
+ const b=l.match(/^\s*[*-]\s+(.*)/);if(b)return`<div class="li">• ${b[1]}</div>`;
+ return l+'<br>'}).join('');
+const sub=()=>$('#sub').value;
+$('#sub').innerHTML=SUBJ.map(s=>`<option>${s}</option>`).join('');
+$('#sub').value=localStorage.getItem('ebs')||SUBJ[0];
+$('#sub').onchange=()=>{localStorage.setItem('ebs',sub());pinit()};
+$('#key').value=S.key;$('#model').value=S.model;
+function show(n){document.querySelectorAll('.v').forEach(e=>e.hidden=e.id!=='v-'+n);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.n===n));if(n==='prog')prog();if(n==='prac')pinit();if(n==='files')flist()}
+function sset(){S.key=$('#key').value.trim();S.model=$('#model').value.trim()||'gemini-2.5-flash';save();alert('Saved')}
+const b64=async f=>{if(f.type.startsWith('image/')){try{const bm=await createImageBitmap(f);const k=Math.min(1,1280/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close&&bm.close();return{inline_data:{mime_type:'image/jpeg',data:c.toDataURL('image/jpeg',.7).split(',')[1]}}}catch(e){}}
+ return new Promise((r,j)=>{const x=new FileReader();x.onload=()=>r({inline_data:{mime_type:f.type||'application/pdf',data:x.result.split(',')[1]}});x.onerror=j;x.readAsDataURL(f)})};
+async function ai(contents,{json,sys}={}){
+ if(!S.key)throw Error('Add your Gemini key in Settings first');
+ const body={contents};
+ if(sys)body.systemInstruction={parts:[{text:sys}]};
+ if(json)body.generationConfig={responseMimeType:'application/json'};
+ const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${S.model}:generateContent?key=${S.key}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const d=await r.json();
+ if(!r.ok)throw Error(r.status==429?'Daily or per-minute limit reached. Wait a bit and try again.':(d.error?.message||'Error '+r.status));
+ const t=(d.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
+ if(!t)throw Error('Empty reply. Try again.');
+ return t;
+}
+const parse=t=>{const a=JSON.parse(t.replace(/```json|```/g,'').trim());if(!Array.isArray(a)||!a.length)throw Error('No questions found');return a.filter(q=>q.q&&q.o&&q.a)};
+async function run(btn,fn){const o=btn?.textContent;if(btn){btn.disabled=true;btn.textContent='Working…'}try{await fn()}catch(e){alert(e.message)}if(btn){btn.disabled=false;btn.textContent=o}}
+const QF='Return ONLY a JSON array. Each item: {"q":"question","o":{"A":"..","B":"..","C":"..","D":".."},"a":"correct letter","t":"syllabus topic","e":{"A":"why this option is right or wrong","B":"..","C":"..","D":".."}}. Explain EVERY option in simple words, one or two sentences each.';
+const ctx=()=>(S.topics[sub()]||[]).length?`Syllabus topics: ${S.topics[sub()].join('; ').slice(0,1500)}. `:'';
+const log=(t,ok,s=sub())=>{const x=((S.stats[s]??={})[t||'General']??={r:0,w:0});ok?x.r++:x.w++};
+const addMist=(q,s=sub())=>{S.mist.push({s,q:q.q,o:q.o,a:q.a,e:q.e,t:q.t});S.mist=S.mist.slice(-200)};
+
+/* Practice */
+let P={qs:[],i:0};
+function pinit(){const t=S.topics[sub()]||[];$('#ptop').innerHTML='<option value="">Any topic</option>'+t.map(x=>`<option>${esc(x)}</option>`).join('');
+ $('#ps').textContent=`${sub()}: ${(S.bank[sub()]||[]).length} past questions saved, ${t.length} topics. Add more in Files.`}
+async function expl(q,s){return JSON.parse((await ai([{role:'user',parts:[{text:`${s} exam question: ${q.q}\nOptions: ${JSON.stringify(q.o)}\nCorrect: ${q.a}\nReturn ONLY JSON {"A":"..","B":"..","C":"..","D":".."}: for each option, in simple plain English, one or two sentences on why it is right or wrong.`}]}],{json:true})).replace(/```json|```/g,'').trim())}
+function gen(btn,topic,n=5){return run(btn,async()=>{
+ P.qs=parse(await ai([{role:'user',parts:[{text:`Write ${n} new JAMB/WAEC-style ${sub()} multiple-choice questions${topic?` on "${topic}"`:''}. ${ctx()}${QF}`}]}],{json:true}));P.i=0;rq()})}
+function pstart(btn){const topic=$('#ptop').value,n=+$('#pn').value;
+ if($('#psrc').value==='bank'){const k=topic.toLowerCase().slice(0,12);const b=(S.bank[sub()]||[]).filter(q=>!topic||(q.t||'').toLowerCase().includes(k));
+  if(!b.length)return alert('No saved past questions for this subject or topic. Add files in Files, or choose New questions.');
+  P.qs=b.map(q=>({...q})).sort(()=>Math.random()-.5).slice(0,n);P.i=0;rq();return}
+ return gen(btn,topic,n)}
+function genWeak(btn){const st=S.stats[sub()]||{};const l=Object.entries(st).map(([t,v])=>[t,v.r/(v.r+v.w)]).sort((a,b)=>a[1]-b[1]);
+ if(!l.length)return alert('No data yet. Answer a few questions first.');$('#ps').textContent='Weak topic: '+l[0][0];return gen(btn,l[0][0],5)}
+function rq(){const q=P.qs[P.i],el=$('#pq');if(!q){el.innerHTML='';return}
+ let h=`<div class="card"><small>${P.i+1} of ${P.qs.length} · ${esc(q.t)}</small><div class="q">${esc(q.q)}</div>`;
+ for(const k of Object.keys(q.o)){const c=q.d?(k===q.a?'ok':k===q.d?'no':''):'';
+  h+=`<button class="opt ${c}" onclick="pick('${k}')">${k}. ${esc(q.o[k])}</button>${q.d?`<div class="ex">${esc(q.e?.[k])}</div>`:''}`}
+ if(q.d&&!q.e)h+='<div class="ex">Loading explanations…</div>';
+ if(q.d)h+=`<div class="row"><button class="g" onclick="simp(this)">Explain it simpler</button></div><div id="sm" class="ex"></div>`;
+ h+=`<div class="row"><button class="g" onclick="P.i=Math.max(0,P.i-1);rq()">Back</button><button onclick="P.i=Math.min(P.qs.length-1,P.i+1);rq()">Next</button></div></div>`;
+ el.innerHTML=h}
+function pick(k){const q=P.qs[P.i];if(q.d)return;q.d=k;log(q.t,k===q.a);if(k!==q.a)addMist(q);save();rq();
+ if(!q.e)expl(q,sub()).then(e=>{q.e=e;rq()}).catch(()=>{q.e={};rq()})}
+function simp(btn){const q=P.qs[P.i];run(btn,async()=>{$('#sm').innerHTML=fmt(await ai([{role:'user',parts:[{text:`Explain this ${sub()} exam question and why ${q.a} is correct like I am 12, in plain English. Use a simple example or memory trick. Max 6 short sentences.\n${q.q}\n${JSON.stringify(q.o)}`}]}]))})}
+
+/* Tutor */
+let T=[];
+const TUT='You are a friendly tutor preparing one Nigerian student for JAMB and WAEC. Reply in plain, standard English only: never Pidgin or slang. Explain simply in short steps with everyday examples, memory tricks and exam tips. Do not use LaTeX or dollar signs; write arrows as → and fractions as a/b. Use short headings and bullet points. Keep answers short unless asked for more. Subject: ';
+function tr(){$('#tl').innerHTML=T.map(m=>`<div class="msg ${m.role==='user'?'me':'ai'}">${fmt(m.parts[0].text)}</div>`).join('')||'<div class="card mut">Ask me anything in the subject above.</div>';window.scrollTo(0,document.body.scrollHeight)}
+function tsend(btn){const i=$('#ti'),m=i.value.trim();if(!m)return;i.value='';T.push({role:'user',parts:[{text:m}]});tr();
+ return run(btn,async()=>{try{const r=await ai(T,{sys:TUT+sub()});T.push({role:'model',parts:[{text:r}]})}catch(e){T.pop();i.value=m;throw e}tr()})}
+
+/* Mock */
+document.querySelectorAll('.mjs').forEach((e,i)=>{e.innerHTML=SUBJ.filter(x=>x!=='English').map(x=>`<option>${x}</option>`).join('');e.selectedIndex=i});
+$('#mt').onchange=()=>$('#mj').hidden=$('#mt').value!=='jamb';
+let M=null;
+async function mstart(btn){const jamb=$('#mt').value==='jamb';let plan;
+ if(jamb){const ss=[...document.querySelectorAll('.mjs')].map(e=>e.value);if(new Set(ss).size<3)return alert('Pick 3 different subjects');plan=[['English',60],...ss.map(x=>[x,40])]}else plan=[[sub(),20]];
+ return run(btn,async()=>{const qs=[];
+  for(const[s,n]of plan){const got=(S.bank[s]||[]).map(q=>({...q,s})).sort(()=>Math.random()-.5).slice(0,n);
+   while(got.length<n){$('#mp').textContent=`Preparing ${s}: ${got.length}/${n}…`;const k=Math.min(20,n-got.length);
+    const r=parse(await ai([{role:'user',parts:[{text:`Write ${k} new JAMB-style ${s} multiple-choice questions across the whole syllabus, mixed difficulty, no repeats. ${s==='English'?'Mix lexis and structure, sentence interpretation and oral forms. ':''}Return ONLY a JSON array: {"q":"","o":{"A":"","B":"","C":"","D":""},"a":"correct letter","t":"topic"}.`}]}],{json:true}));
+    if(!r.length)throw Error('Could not prepare questions. Try again.');got.push(...r.slice(0,k).map(q=>({...q,s})))}
+   qs.push(...got)}
+  const mins=jamb?120:Math.round(qs.length*.75);if(M)clearInterval(M.t);
+  M={qs,i:0,end:Date.now()+mins*60000,n:qs.length,done:false,jamb,plan};M.t=setInterval(tick,1000);$('#mset').hidden=true;$('#mp').textContent='';mr()})}
+function tick(){const l=M.end-Date.now();if(l<=0){mfin();return}const e=$('#tm');if(e)e.textContent=Math.floor(l/3600000)+':'+String(Math.floor(l/60000)%60).padStart(2,'0')+':'+String(Math.floor(l/1000)%60).padStart(2,'0')}
+function mr(){const q=M.qs[M.i];let h='<div class="card">';
+ if(M.jamb)h+='<div class="row" style="flex-wrap:wrap">'+M.plan.map(([x])=>`<button class="${x===q.s?'':'g'}" style="flex:1 1 40%" onclick="M.i=M.qs.findIndex(y=>y.s==='${x}');mr()">${x}</button>`).join('')+'</div>';
+ const inS=M.qs.filter(x=>x.s===q.s);
+ h+=`<div class="row" style="justify-content:space-between;align-items:center"><small>${q.s} · ${inS.indexOf(q)+1} of ${inS.length} · answered ${M.qs.filter(x=>x.d).length}/${M.n}</small><span id="tm"></span></div><div class="q">${esc(q.q)}</div>`;
+ for(const k of Object.keys(q.o))h+=`<button class="opt ${q.d===k?'sel':''}" onclick="msel('${k}')">${k}. ${esc(q.o[k])}</button>`;
+ h+=`<div class="row"><button class="g" onclick="M.i=Math.max(0,M.i-1);mr()">Back</button><button onclick="M.i=Math.min(M.n-1,M.i+1);mr()">Next</button></div><div class="row"><button class="g" onclick="if(confirm('Submit the exam now?'))mfin()">Submit exam</button></div></div>`;
+ $('#mq').innerHTML=h;tick()}
+function msel(k){M.qs[M.i].d=k;mr()}
+function mfin(){if(!M||M.done)return;M.done=true;clearInterval(M.t);const by={};
+ M.qs.forEach(q=>{const ok=q.d===q.a,b=by[q.s]??={c:0,n:0};b.n++;if(ok)b.c++;log(q.t,ok,q.s);if(!ok)addMist(q,q.s)});
+ let tot=0,sc=0;const rows=Object.entries(by).map(([x,b])=>{const p=Math.round(100*b.c/b.n);tot+=p;sc+=b.c;return`<div>${x}: ${b.c}/${b.n} (${p}%)</div>`}).join('');
+ S.mocks.push({d:new Date().toLocaleDateString(),s:M.jamb?'JAMB full':M.qs[0].s,sc,n:M.n,t:M.jamb?tot:null});save();
+ $('#mq').innerHTML=`<div class="card"><b style="font-size:22px">${M.jamb?`JAMB score: ${tot}/400`:`${sc}/${M.n}`}</b><p>${rows}</p><p class="mut">Wrong answers are saved in your Mistake notebook (Progress). Tap Explain there for each one.</p><div class="row"><button onclick="$('#mq').innerHTML='';$('#mset').hidden=false">New mock</button></div></div>`}
+
+/* Progress */
+function prog(){let h='';const subs=Object.entries(S.stats);
+ if(!subs.length)h='<div class="card mut">Nothing yet. Answer some questions in Practice or take a Mock.</div>';
+ for(const[s,ts]of subs){h+=`<div class="card"><b>${esc(s)}</b>`;
+  Object.entries(ts).sort((a,b)=>a[1].r/(a[1].r+a[1].w)-b[1].r/(b[1].r+b[1].w)).forEach(([t,v])=>{const p=Math.round(100*v.r/(v.r+v.w));
+   h+=`<div class="bar"><span>${esc(t)} · ${p}% (${v.r+v.w})</span><i style="width:${p}%;background:${p<50?'var(--no)':p<70?'var(--am)':'var(--ok)'}"></i></div>`});h+='</div>'}
+ if(S.mocks.length)h+=`<div class="card"><b>Mock results</b>${S.mocks.slice(-10).reverse().map(m=>`<div>${esc(m.d)} · ${esc(m.s)}: ${m.t!=null?m.t+'/400':m.sc+'/'+m.n}</div>`).join('')}</div>`;
+ if(S.mist.length){h+=`<div class="card"><b>Mistake notebook (${S.mist.length})</b>`;
+  for(let i=S.mist.length-1;i>=Math.max(0,S.mist.length-30);i--){const m=S.mist[i];h+=`<details><summary>${esc(m.s)} · ${esc(m.q)}</summary><p>Correct: ${m.a}. ${esc(m.o?.[m.a])}</p>${m.e&&m.e.A?Object.keys(m.o).map(k=>`<div class="ex">${k}: ${esc(m.e[k])}</div>`).join(''):`<button class="g" onclick="mex(this,${i})">Explain every option</button>`}</details>`}
+  h+=`<div class="row"><button class="g" onclick="if(confirm('Clear the notebook?')){S.mist=[];save();prog()}">Clear notebook</button></div></div>`}
+ $('#v-prog').innerHTML=h}
+function mex(btn,i){run(btn,async()=>{const m=S.mist[i];m.e=await expl(m,m.s);save();prog()})}
+
+/* Settings */
+async function addFiles(inp){const fs=[...inp.files];inp.value='';if(!fs.length)return;
+ for(let i=0;i<fs.length;i+=1){const ch=fs.slice(i,i+1);$('#ls').textContent=`Reading file ${i+1} of ${fs.length}…`;
+  try{const parts=await Promise.all(ch.map(b64));
+   parts.push({text:`These are study files for a Nigerian JAMB/WAEC student. Subjects: ${SUBJ.join(', ')}. Return ONLY a JSON array with one item per subject or document found: {"subject":"best match from the list","kind":"syllabus or past_questions or notes","topics":["examinable topics, if syllabus or notes"],"questions":[{"q":"","o":{"A":"","B":"","C":"","D":""},"a":"correct letter","t":"topic"}]}. For past_questions copy every question as written (skip ones that need a diagram; if no answer is printed, work it out). Leave questions empty otherwise.`});
+   const items=[].concat(JSON.parse((await ai([{role:'user',parts}],{json:true})).replace(/```json|```/g,'').trim()));
+   for(const it of items){const s=SUBJ.includes(it.subject)?it.subject:sub();
+    if(it.topics?.length)S.topics[s]=[...new Set([...(S.topics[s]||[]),...it.topics])].slice(0,150);
+    const b=S.bank[s]??=[];let n=0;
+    for(const q of it.questions||[])if(q.q&&q.o&&q.a&&!b.some(x=>x.q===q.q)){b.push({q:q.q,o:q.o,a:q.a,t:q.t});n++}
+    S.files.push({s,k:it.kind,n});save()}
+  }catch(e){$('#ls').textContent='Problem: '+e.message;flist();pinit();return}}
+ $('#ls').textContent='Done.';flist();pinit()}
+function flist(){$('#lst').innerHTML=`<div class="card"><b>What the app knows</b>`+SUBJ.map(x=>`<div>${x}: ${(S.topics[x]||[]).length} topics, ${(S.bank[x]||[]).length} past questions</div>`).join('')+'</div>'}
+function getTopics(btn){return run(btn,async()=>{S.topics[sub()]=JSON.parse((await ai([{role:'user',parts:[{text:`List the main examinable topics for ${sub()} in the JAMB/WAEC syllabus as a JSON array of short strings (max 40).`}]}],{json:true})).replace(/```json|```/g,'').trim());save();flist();pinit()})}
+function exp(){const{key,...o}=S;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='exam-buddy-backup.json';a.click()}
+function imp(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{S={...S,...JSON.parse(r.result),key:S.key};save();alert('Restored');location.reload()}catch(e){alert('That file is not a valid backup')}};r.readAsText(f)}
+const dz=document.querySelector('#v-files label.f');dz.ondragover=e=>e.preventDefault();dz.ondrop=e=>{e.preventDefault();addFiles({files:e.dataTransfer.files,value:''})};
+show(S.key?'prac':'set');
+</script></body></html>
